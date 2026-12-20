@@ -1,0 +1,33 @@
+name: release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  package:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python tools/check.py
+      - name: Build the archive
+        shell: pwsh
+        run: |
+          $name = "clipstudio-ru-$env:GITHUB_REF_NAME"
+          $dir = Join-Path $env:RUNNER_TEMP $name
+          New-Item -ItemType Directory -Path "$dir\installer", "$dir\translations" | Out-Null
+          Copy-Item install.cmd, README.md, LICENSE $dir
+          Copy-Item installer\clipstudio-ru.ps1, installer\CspPatch.cs "$dir\installer"
+          Copy-Item translations\ru.json "$dir\translations"
+          Compress-Archive -Path $dir -DestinationPath "$name.zip"
+          "ZIP=$name.zip" >> $env:GITHUB_ENV
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$env:GITHUB_REF_NAME" "$env:ZIP" --title "$env:GITHUB_REF_NAME" --generate-notes

@@ -1,0 +1,5 @@
+__pycache__/
+*.pyc
+/todo.json
+/*_ru.json
+/work/

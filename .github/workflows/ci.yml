@@ -1,0 +1,24 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Python format tests
+        run: python -m unittest discover -s tests -v
+      - name: Translation check
+        run: python tools/check.py
+      - name: Core on Windows PowerShell 5.1
+        shell: powershell
+        run: .\tests\core_test.ps1 -Work "$env:RUNNER_TEMP\fixture51"
+      - name: Core on PowerShell 7
+        shell: pwsh
+        run: .\tests\core_test.ps1 -Work "$env:RUNNER_TEMP\fixture7"
